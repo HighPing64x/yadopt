@@ -5,6 +5,7 @@ from __future__ import annotations
 
 # Import standard libraries.
 import collections
+import copy
 import dataclasses
 import functools
 import inspect
@@ -75,8 +76,7 @@ def parse(source: str | type[T] | None = None, argv: list[str] | None = None,
     docstr: str = dataclass_to_help_message(source) if dataclasses.is_dataclass(source) else source
 
     # Use sys.argv if the input vector is None.
-    if argv is None:
-        argv = sys.argv[1:]
+    argv = copy.deepcopy(sys.argv[1:] if argv is None else argv)
 
     # Dedent the given docstring.
     docstr = textwrap.dedent(docstr)

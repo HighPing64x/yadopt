@@ -37,7 +37,7 @@ def dump_toml(data_dict: dict[str, Any]) -> str:
     for group_name, dict_key_value in data_dict.items():
 
         # Add group name to the output string.
-        output += f"[{group_name}]\n"
+        output += f'["{group_name}"]\n'
 
         # Add key-value pairs to the output string.
         for key, val in dict_key_value.items():
