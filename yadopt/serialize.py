@@ -292,19 +292,19 @@ def get_metadata(contains_extra: bool = True) -> dict[str, str]:
         except (subprocess.SubprocessError, FileNotFoundError):
             return b"???"
 
-    # If contains_extra is False, return only the timestamp.
-    if not contains_extra:
-        return {"timestamp": get_datetime_str()}
+    # Generate the metadata dictionary with timestamp.
+    result = {"timestamp": get_datetime_str()}
 
-    # Otherwise, return detailed metadata.
-    return {"hostname"   : socket.gethostname(),
-            "username"   : get_username(),
-            "platform"   : platform.platform(),
-            "timestamp"  : get_datetime_str(),
-            "python_ver" : platform.python_version(),
-            "git_hash"   : get_git_hash(),
-            "git_changed": get_git_changed()}
+    # Add extra metadata information if requested.
+    if contains_extra:
+        result |= {"hostname"   : socket.gethostname(),
+                   "username"   : get_username(),
+                   "platform"   : platform.platform(),
+                   "python_ver" : platform.python_version(),
+                   "git_hash"   : get_git_hash(),
+                   "git_changed": get_git_changed()}
 
+    return result
 
 def from_20260105_format(data_dict: dict) -> YadOptArgs | None:
     """
