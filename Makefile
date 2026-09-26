@@ -28,6 +28,9 @@ check:
 	mypy yadopt
 	pylint --max-line-length=120 --generated-members=__dict__ yadopt
 
+concat:
+	python3 utils/concatenate_source_files.py > yadopt_source_concatenated.txt
+
 count:
 	cloc --by-file yadopt/*.py
 
@@ -64,5 +67,6 @@ install-test:
 
 clean:
 	rm -rf dist .coverage .mypy_cache htmlcov `find -type d | grep __pycache__`
+	rm -f yadopt_source_concatenated.txt
 
 # vim: noexpandtab tabstop=4 shiftwidth=4

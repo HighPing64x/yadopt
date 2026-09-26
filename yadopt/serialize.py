@@ -155,7 +155,7 @@ def generate_parsed_args_from_dict(data_dict: dict[str, Any]) -> YadOptArgs:
             data_dict_body.update(values)
 
     # Decode the values in the body of the data dictionary.
-    for key in data_dict_body.keys():
+    for key in data_dict_body:
         data_dict_body[key] = decode_value(data_dict_body[key])
 
     # Determine the dataclass type based on the stored class name.

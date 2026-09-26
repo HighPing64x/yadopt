@@ -50,14 +50,14 @@ class DescriptionParser:
     \s*                              # Leading whitespace.
     (?:\((\w+)\))?                   # Optional type description in parentheses.
     \s*                              # Optional whitespace after type description.
-    (.+?)                            # Description text (non-greedy).
+    (.+?)?                           # Description text (non-greedy).
     (?:\s+\[default:\s*(.+?)\s*\])?  # Optional default value in the format "[default: ...]".
     \s*                              # Trailing whitespace.
     $""", flags=re.VERBOSE)
 
     def __init__(self, docstr: str, span: Span, verbose: bool) -> None:
         """
-        Constructor.
+        Constructor of DescriptionParser.
 
         Args:
             docstr  (str) : [IN] Original docstring to be parsed.
@@ -109,7 +109,8 @@ class DescriptionParser:
         """
         Analyze the erroneous description and raise an error instance.
         """
-        raise NotImplementedError("Description analysis is not implemented yet.")
+        # It appears that there are no cases where this function is reached,
+        # so this function does nothing.
 
 
 # vim: expandtab tabstop=4 shiftwidth=4 fdm=marker

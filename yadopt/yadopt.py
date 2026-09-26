@@ -36,9 +36,11 @@ __all__ = ["parse", "wrap", "to_dict", "to_namedtuple", "get_group", "YadOptArgs
 # Type definition for yadopt.parse function.
 T = typing.TypeVar("T")
 @typing.overload
-def parse(source: str | None, argv: list[str] | None = None, exit_on_help: bool = True, verbose: bool = False) -> YadOptArgs: ...
+def parse(source: str | None, argv: list[str] | None = None, exit_on_help: bool = True,
+          verbose: bool = False) -> YadOptArgs: ...
 @typing.overload
-def parse(source: type[T], argv: list[str] | None = None, exit_on_help: bool = True, verbose: bool = False) -> T: ...
+def parse(source: type[T], argv: list[str] | None = None, exit_on_help: bool = True,
+          verbose: bool = False) -> T: ...
 
 def parse(source: str | type[T] | None = None, argv: list[str] | None = None,
           exit_on_help: bool = True, verbose: bool = False) -> YadOptArgs | T:
@@ -118,7 +120,8 @@ def parse(source: str | type[T] | None = None, argv: list[str] | None = None,
         argvec.validate()
 
     # Resolve default values of options in the argument vector based on the option declarations.
-    argvec_default_resolved: DefaultResolvedArgVec = DefaultValueResolver(argvec, parsed_decls.optargs, verbose).resolve()
+    argvec_default_resolved: DefaultResolvedArgVec \
+        = DefaultValueResolver(argvec, parsed_decls.optargs, verbose).resolve()
 
     if verbose:
 

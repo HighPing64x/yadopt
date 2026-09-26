@@ -115,3 +115,27 @@ name, such as `"Arguments"` or `"Options"`. The returned object retains the same
 information as the original `YadOptArgs`, but includes only the arguments belonging to the specified
 group.
 
+
+Other variables provided by YadOpt
+----------------------------------------------------------------------------------------------------
+
+### yadopt.YadOptArgs
+
+A class that stores the results of argument parsing.
+The `parse` function, the primary function provided by YadOpt, returns an instance of this class.
+
+### yadopt.YadOptError
+
+The base class for errors issued by YadOpt.
+All errors issued by YadOpt are implemented as subclasses of this class.
+
+### yadopt.Path
+
+The Path class in YadOpt.
+This class is used when `path` is specified as the type name in a docstring.
+Currently, this class is equivalent to `pathlib.Path`.
+
+### yadopt.\_\_version\_\_
+
+A string containing the version information for YadOpt.
+

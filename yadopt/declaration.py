@@ -173,7 +173,7 @@ class DeclarationLineParser:
             (PosEntry | OptEntry): Parsed result.
         """
         # Split the declaration line into the declaration part and the description part.
-        (span_spec, span_desc) = self.split_after_indent(self.docstr, self.span, "  ", self.verbose)
+        (span_spec, span_desc) = self.split_after_indent(self.docstr, self.span, "  ")
 
         # Option declaration line starts with a hyphen.
         is_opt: bool = self.docstr[span_spec[0]:span_spec[1]].strip().startswith("-")
@@ -189,24 +189,23 @@ class DeclarationLineParser:
         return (spec, desc)
 
     @staticmethod
-    def split_after_indent(text: str, span: Span, delim: str, verbose: bool) -> tuple[Span, Span]:
+    def split_after_indent(text: str, span: Span, delim: str) -> tuple[Span, Span]:
         """
         Split the given string by the first occurrence of a delimiter while ignoring indent.
 
         Args:
-            docstr  (str) : [IN] Original string to be parsed.
-            span    (Span): [IN] Span of the target line to be split.
-            delim   (str) : [IN] Delimiter between the declaration part and the description part.
-            verbose (bool): [IN] Displays verbose messages that are useful for debugging.
+            docstr (str) : [IN] Original string to be parsed.
+            span   (Span): [IN] Span of the target line to be split.
+            delim  (str) : [IN] Delimiter between the declaration part and the description part.
 
         Returns:
             span_spec (Span): Span of the first part in the original string.
             span_desc (Span): Span of the second part in the original string.
 
         Examples:
-            >>> DeclarationLineParser.split_after_indent("    -a int", (0, 10), "  ", False)
+            >>> DeclarationLineParser.split_after_indent("    -a int", (0, 10), "  ")
             ((0, 10), (10, 10))
-            >>> DeclarationLineParser.split_after_indent("    -a int  Description.", (0, 24), "  ", False)
+            >>> DeclarationLineParser.split_after_indent("    -a int  Description.", (0, 24), "  ")
             ((0, 10), (10, 24))
         """
         # Get the indent of the original string.

@@ -76,12 +76,25 @@ class YadOptErrorBase(Exception):
         Get the frame summary of the user code where this error is raised.
 
         Returns:
-            (traceback.FrameSummary | None): The frame summary of the user code if found, or None otherwise.
+            (traceback.FrameSummary): The frame summary of the user code if found.
+
+        Notes:
+            If no traceback is available, or if every frame in the traceback happens to belong
+            to yadopt's own package directory, a placeholder FrameSummary is returned instead
+            of raising an unrelated exception.
         """
         list_tbs: list[traceback.FrameSummary] = traceback.extract_tb(self.__traceback__)
+
+        # No traceback recorded, it implies the error instance was created directly without ever
+        # being raised. Fall back to a placeholder frame instead of indexing into an empty list.
+        if not list_tbs:
+            return traceback.FrameSummary(filename="<unknown>", lineno=0, name="<unknown>", line="")
+
         for frame in reversed(list_tbs):
             if Path(frame.filename).parent != Path(__file__).parent:
                 return frame
+
+        # Every frame belongs to yadopt's own directory, fall back to the innermost frame.
         return list_tbs[-1]
 
 
@@ -243,7 +256,8 @@ class YadOptErrorInvalidTypeName(YadOptErrorBase):
 
     <Details>
         Type name '{type_name}' is invalid. Acceptable type names are:
-        "int", "integer", "flt", "float", "str", "string", "path",
+        "bool", "boolean", "int", "integer", "flt", "float", "str", "string",
+        "path", "auto", "nonetype",
         or their uppercases.
 
     <Solution>
@@ -313,7 +327,7 @@ class YadOptErrorExtraArgsInPosArgDecl(YadOptErrorBase):
         {target}
         {marker}
 
-    <Hint>
+    <Solution>
         Remove extra tokens from the positional argument name declaration.
         Note that a description starts from a two or more spaces.
     """
@@ -461,8 +475,11 @@ class YadOptErrorPosArgAfterMult(YadOptErrorBase):
         {loc_info}
         Positional argument is declared after a multiple positional argument.
 
+    <Details>
+        The name of the problematic argument: "{name}"
+
     <Solution>
-        The positional argunment "{name}" is not achievable because it is
+        The positional argument "{name}" is not achievable because it is
         declared after a multiple positional argument. Please declare the positional
         argument before the multiple positional argument.
     """
