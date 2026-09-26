@@ -59,6 +59,18 @@ def make_yadoptargs_data(data_dict: dict[str, Any], groups: dict[str, list[str]]
     # Normalize the key names to be valid Python identifiers.
     data_dict_normalized: dict = {name.replace("-", "_").replace(".", "_"): value for name, value in data_dict.items()}
 
+    # Names of fields that are already declared (with their own type annotation) on the base
+    # class. This happens only in the dataclass-driven parsing style (yadopt.parse(Config, ...)),
+    # where "base_cls" is a user-supplied dataclass such as "Config". We must NOT re-declare
+    # these fields below, otherwise the type annotation the user wrote (e.g.
+    # "weights: yadopt.Path | None = None") would be silently replaced by whatever "type(value)"
+    # happens to be for THIS PARTICULAR run (e.g. NoneType, if "--weights" was omitted this time).
+    # Fields inherited from "base_cls" keep their original annotation automatically because
+    # "dataclasses.make_dataclass" merges inherited fields with the newly declared ones.
+    base_field_names: set[str] = set()
+    if dataclasses.is_dataclass(base_cls) and (base_cls is not YadOptArgs):
+        base_field_names = {field.name for field in dataclasses.fields(base_cls)}
+
     dynamic_yadopt_args: type = dataclasses.make_dataclass(
 
         # Basic properties of the dynamically created class.
@@ -67,13 +79,13 @@ def make_yadoptargs_data(data_dict: dict[str, Any], groups: dict[str, list[str]]
         # Set the frozen property based on whether the base class is frozen or if it is YadOptArgs.
         frozen = is_dataclass_frozen(base_cls) or (base_cls is YadOptArgs),
 
-        # Create fields of the dataclass.
-        fields = [(name, type(value)) for name, value in data_dict_normalized.items()],
+        # Create fields of the dataclass, EXCLUDING fields already declared on "base_cls" so that
+        # the user's own type annotations are preserved instead of being overwritten by the
+        # runtime value's type.
+        fields = [(name, type(val)) for name, val in data_dict_normalized.items() if name not in base_field_names],
 
         # Custom methods for the dynamically created class.
-        namespace = {
-            "_groups_": groups,
-        },
+        namespace = {"_groups_": groups},
 
         # Set the base class to YadOptArgs to inherit its methods and properties.
         bases = (base_cls, YadOptArgs) if base_cls is not YadOptArgs else (YadOptArgs,),
@@ -134,25 +146,17 @@ def is_dataclass_frozen(obj: object) -> bool:
         >>> @dataclasses.dataclass(frozen=True)
         ... class FrozenClass:
         ...     x: int
-        >>> is_dataclass_frozen(FrozenClass(10))
+        >>> is_dataclass_frozen(FrozenClass)
         True
         >>> @dataclasses.dataclass(frozen=False)
         ... class NonFrozenClass:
         ...     x: int
-        >>> is_dataclass_frozen(NonFrozenClass(10))
+        >>> is_dataclass_frozen(NonFrozenClass)
         False
     """
-    # Check if the object is a frozen dataclass.
-    if not dataclasses.is_dataclass(obj):
-        return False
-
-    try:
-        setattr(obj, "__dict__", getattr(obj, "__dict__", None))
-    except dataclasses.FrozenInstanceError:
-        return True
-    except (TypeError, AttributeError):
-        return False
-    return False
+    # The dataclass should have the "__dataclass_params__.frozen" attribute to determine if it
+    # is frozen or not. This code returns False for non-dataclass objects, but it is intended.
+    return obj.__dataclass_params__.frozen if hasattr(obj, "__dataclass_params__") else False
 
 
 # vim: expandtab tabstop=4 shiftwidth=4 fdm=marker

@@ -125,20 +125,6 @@ def main(verbose: bool) -> None:
             print(f"{COLOR_GREEN}Passed{COLOR_NONE}")
             print()
 
-    # # Test wrap function.
-    # print("----- Test: testcase_wrap -----")
-    # testcase = importlib.import_module("testcase_wrap")
-    # testcase.test()
-    # print(f"{COLOR_GREEN}Passed{COLOR_NONE}")
-    # print()
-
-    # # Test wrap function.
-    # print("----- Test: testcase_dataclass -----")
-    # testcase = importlib.import_module("testcase_dataclass")
-    # testcase.test()
-    # print(f"{COLOR_GREEN}Passed{COLOR_NONE}")
-    # print()
-
     print("----- Test results summary -----")
     print(f"{COLOR_GREEN}Passed all tests!!{COLOR_NONE} ({platform.python_version()})")
 

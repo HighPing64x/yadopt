@@ -136,7 +136,7 @@ class ArgVecParser:
             arg_names_missing: list[str] = [entry.name for entry in self.pos_specs[-n_args:]]
 
             # Flatten if the number of missing arguments is one.
-            arg_names_missing_str: str = arg_names_missing[0] if (len(arg_names_missing) == 1) else str(arg_names_missing)
+            arg_names_missing_str: str = arg_names_missing[0] if len(arg_names_missing) == 1 else str(arg_names_missing)
 
             raise YadOptError.MissingArgument(missing_args=arg_names_missing_str)
 

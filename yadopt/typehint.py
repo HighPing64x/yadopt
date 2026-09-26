@@ -167,7 +167,7 @@ class TypeAssigner:
 
             # Returns the type if the name ends with the type name.
             for key, dtype in DTYPE_HINTS.items():
-                if name.lower().endswith(key):
+                if name.lower().endswith("_" + key):
                     return dtype
 
         # Otherwise, returns default type.

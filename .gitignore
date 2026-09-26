@@ -12,5 +12,8 @@ dist/*
 .coverage
 htmlcov
 
-# ignore backup files
+# Ignore backup files
 *.bkp
+
+# Ignore other utility files
+yadopt_source_concatenated.txt

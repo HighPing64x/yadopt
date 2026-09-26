@@ -55,7 +55,7 @@ class PosArgParser(BaseArgParser):
 
     def __init__(self, docstr: str, span: Span, verbose: bool) -> None:
         """
-        Constructor.
+        Constructor of PosArgParser.
 
         Args:
             docstr  (str) : [IN] Original docstring to be parsed.
@@ -71,7 +71,7 @@ class PosArgParser(BaseArgParser):
         Parse the declaration line of positional argument and return the parsed result as PosEntry.
 
         Returns:
-            (PosEntry): Parsed result.
+            (PosSpec): Parsed result.
         """
         if self.verbose:
             print("PosArgParser.parse():")

@@ -159,7 +159,8 @@ Arguments:
 
 #### 3. Value name suffix
 
-If the name of a positional argument or option value ends with a type name, that type name will be used.
+If the name of a positional argument or option value ends with an underscore followed by the type name,
+that type name will be used.
 
 ```
 Arguments and options:

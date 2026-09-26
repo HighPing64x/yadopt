@@ -64,17 +64,3 @@ TeX might come close). Therefore, the current version of YadOpt has shifted to a
 directly stores the parsed argument values, and the help message and argument vector are not
 included.
 
-
-
-Older versions of YadOpt (<= 2026.1.5) used a different TOML/JSON format for the save and load
-functions. The contents of these files were fundamentally different: older versions saved the help
-message and the argument vector before parsing, then re-parsed them when loading. This can be viewed
-as a YadOpt-style approach, in which the help message is treated as the single source of truth.
-However, this approach makes it impossible to save a `YadOptArgs` object after operations such as
-merging with `|` or extracting a group with `yadopt.get_group`. It also makes reproducibility depend
-on the parser implementation, which means that a parsing bug could affect loaded results.
-
-Therefore, the current version of YadOpt uses an approach that directly stores the parsed argument
-values and group information, and the help message and original argument vector are no longer
-stored.
-

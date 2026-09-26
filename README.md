@@ -9,7 +9,7 @@
   &nbsp;
   <img src="https://img.shields.io/badge/COVERAGE-97.0%25-green.svg?style=for-the-badge">
   &nbsp;
-  <img src="https://img.shields.io/badge/QUALITY-10.0/10.0-yellow.svg?style=for-the-badge">
+  <img src="https://img.shields.io/badge/QUALITY-9.92/10.0-yellow.svg?style=for-the-badge">
 </div>
 
 YadOpt - Yet another docopt

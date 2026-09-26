@@ -267,6 +267,31 @@ sample.py --verbose
 
 ## }}}
 
+[testcase_01_07]
+# No description case. {{{
+
+docstr = """
+Arguments:
+    arg_int
+    arg_str
+
+Options:
+    -h, --help
+"""
+
+argv_01 = """
+sample.py --help
+>>> assert isinstance(args, SystemExit)
+"""
+
+argv_02 = """
+sample.py 1 abc
+>>> assert args.arg_int == 1
+>>> assert args.arg_str == "abc"
+"""
+
+# }}}
+
 ####################################################################################################
 # Testcase 2: arguments, short options, and long options
 ####################################################################################################
@@ -297,7 +322,7 @@ docstr = """
 Various options and option values.
 
 Arguments:
-    filepath...            Input file path(s).
+    file_path...           Input file path(s).
 
 Options:
     -x                     Only short option with no option value.
@@ -317,10 +342,10 @@ Options:
 
 argv_01 = """
 sample.py path1 path2 path3
->>> assert len(args.filepath) == 3
->>> assert args.filepath[0] == yadopt.Path("path1")
->>> assert args.filepath[1] == yadopt.Path("path2")
->>> assert args.filepath[2] == yadopt.Path("path3")
+>>> assert len(args.file_path) == 3
+>>> assert args.file_path[0] == yadopt.Path("path1")
+>>> assert args.file_path[1] == yadopt.Path("path2")
+>>> assert args.file_path[2] == yadopt.Path("path3")
 """
 
 argv_02 = """
@@ -328,9 +353,9 @@ sample.py -x -y=Y -z Z path1 path2
 >>> assert args.x == True
 >>> assert args.y == "Y"
 >>> assert args.z == "Z"
->>> assert len(args.filepath) == 2
->>> assert args.filepath[0] == yadopt.Path("path1")
->>> assert args.filepath[1] == yadopt.Path("path2")
+>>> assert len(args.file_path) == 2
+>>> assert args.file_path[0] == yadopt.Path("path1")
+>>> assert args.file_path[1] == yadopt.Path("path2")
 """
 
 argv_03 = """
@@ -338,8 +363,8 @@ sample.py --alice --bob BOB --charlie CHARLIE path1
 >>> assert args.alice == True
 >>> assert args.bob == "BOB"
 >>> assert args.charlie == "CHARLIE"
->>> assert len(args.filepath) == 1
->>> assert args.filepath[0] == yadopt.Path("path1")
+>>> assert len(args.file_path) == 1
+>>> assert args.file_path[0] == yadopt.Path("path1")
 """
 
 argv_04 = """
@@ -349,8 +374,8 @@ sample.py -d -e=ELLEN -f FRANK -g=GEORGE -h HENRY path1
 >>> assert args.frank == "FRANK"
 >>> assert args.george == "GEORGE"
 >>> assert args.henry == "HENRY"
->>> assert len(args.filepath) == 1
->>> assert args.filepath[0] == yadopt.Path("path1")
+>>> assert len(args.file_path) == 1
+>>> assert args.file_path[0] == yadopt.Path("path1")
 """
 
 # }}}
