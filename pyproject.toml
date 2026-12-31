@@ -63,4 +63,4 @@ Issues = "https://github.com/tiskw/yadopt/issues"
 [tool.hatch.version]
 
 # Path to the file that contains `__version__` variable.
-path = "yadopt/__init__.py"
+path = "yadopt/version.py"

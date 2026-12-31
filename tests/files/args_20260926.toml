@@ -1,0 +1,24 @@
+["Training options"]
+ckpt = "Path(ckpt)"
+epochs = 100
+model = "mlp"
+optimizer = "adamw"
+lr = 0.001
+weight_decay = 0.0005
+batch_size = 64
+
+["Other options"]
+restore = "\"None\""
+help = false
+
+["_YADOPT_DATACLASS_INFO_"]
+class_name = "YadOptArgs"
+
+["_YADOPT_METADATA_"]
+timestamp = "2026/12/31 12:31:32 JST"
+hostname = "GMC04745"
+username = "tiskw"
+platform = "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+python_ver = "3.12.3"
+git_hash = "???"
+git_changed = "false"

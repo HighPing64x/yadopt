@@ -4,6 +4,7 @@ yadopt.serialize - serialize and deserialize parsed command line arguments.
 from __future__ import annotations
 
 # Import standard libraries.
+import builtins
 import dataclasses
 import datetime
 import getpass
@@ -22,6 +23,8 @@ from .datamodel import make_yadoptargs_data
 from .dtypes    import Path
 from .errors    import YadOptError
 from .toml      import dump_toml, load_toml
+from .typehint  import strtobool
+from .version   import __version__
 from .yadopt    import YadOptArgs, parse
 
 # Declare published functions and variables.
@@ -88,9 +91,11 @@ def load(path: str | Path) -> YadOptArgs:
         with open_fn(path_out, "rb") as ifp:
             data_dict = load_toml(ifp)
 
-    # If the loaded data is in the legacy format (2026.01.05), restore it accordingly.
+    # If the loaded data is in the legacy format (2026.01.05, 2026.09.26), restore it accordingly.
     if any(path_out.name.endswith(sfx) for sfx in [".toml", ".toml.gz"]):
         if (args_regacy := from_20260105_format(data_dict)) is not None:
+            return args_regacy
+        if (args_regacy := from_20260926_format(data_dict)) is not None:
             return args_regacy
 
     # Validate the loaded structure.
@@ -127,6 +132,9 @@ def generate_dict_from_parsed_args(args: YadOptArgs, metadata: bool) -> dict[str
             # Append the (name, value) tuple to the corresponding group in the output dictionary.
             data_dict[group_name][name] = value
 
+    # Add data type information to the output dictionary.
+    data_dict["_YADOPT_DATA_TYPES_"] = {name: get_data_type(value) for name, value in vars(args).items()}
+
     # Add dataclass information to the output dictionary.
     data_dict["_YADOPT_DATACLASS_INFO_"] = {
         "class_name": args.__class__.__name__,
@@ -156,7 +164,7 @@ def generate_parsed_args_from_dict(data_dict: dict[str, Any]) -> YadOptArgs:
 
     # Decode the values in the body of the data dictionary.
     for key in data_dict_body:
-        data_dict_body[key] = decode_value(data_dict_body[key])
+        data_dict_body[key] = decode_value(key, data_dict_body[key], data_dict["_YADOPT_DATA_TYPES_"])
 
     # Determine the dataclass type based on the stored class name.
     dataclass_name: str = data_dict["_YADOPT_DATACLASS_INFO_"]["class_name"]
@@ -181,23 +189,23 @@ def encode_value(value: Any) -> Any:
     Returns:
         (Any): Encoded value suitable for JSON/TOML serialization.
     """
-    # Case 1: None value.
+    # Case 1: None type.
     if value is None:
-        return '"None"'
+        return "None"
 
-    # Case 2: Path object.
-    if isinstance(value, Path):
-        return f"Path({value})"
-
-    # Case 3: List of values.
+    # Case 2: List of values.
     if isinstance(value, list) and len(value) > 0:
         return [encode_value(v) for v in value]
+
+    # Case 3: Path type.
+    if isinstance(value, Path):
+        return str(value)
 
     # Otherwise, return the value as is.
     return value
 
 
-def decode_value(value: Any) -> Any:
+def decode_value(name: str, value: Any, dict_data_types: dict) -> Any:
     """
     Convert the encoded value back to its original representation.
 
@@ -207,17 +215,36 @@ def decode_value(value: Any) -> Any:
     Returns:
         (Any): Decoded value in its original representation.
     """
-    # Case 1: None value.
-    if value == '"None"':
+    # Case 1: Unknown name (logically unreachable path).
+    if name not in dict_data_types:
+        return value
+
+    # Case 2: List of values.
+    if isinstance(value, list) and isinstance(dict_data_types[name], list):
+
+        # Raise an error if the length of the value list and the type list are not the same.
+        types: list = dict_data_types[name]
+        if len(value) != len(types):
+            raise YadOptError.InvalidTomlFile(reason=f"Type information mismatch: {name}")
+
+        # Decode all elements in the list.
+        return [decode_value(name, v, {name: type_name}) for v, type_name in zip(value, types)]
+
+    # Case 3: None type.
+    if dict_data_types[name] == "NoneType":
         return None
 
-    # Case 2: Path object.
-    if isinstance(value, str) and value.startswith("Path(") and value.endswith(")"):
-        return Path(value[5:-1])
+    # Case 4: Boolean type.
+    if dict_data_types[name] == "bool":
+        return value if isinstance(value, bool) else strtobool(str(value))
 
-    # Case 3: List of values.
-    if isinstance(value, list) and len(value) > 0:
-        return [decode_value(v) for v in value]
+    # Case 5: Path type.
+    if dict_data_types[name] == "Path":
+        return Path(value)
+
+    # Case 6: Built-in types.
+    if hasattr(builtins, dict_data_types[name]):
+        return getattr(builtins, dict_data_types[name])(value)
 
     # Otherwise, return the value as is.
     return value
@@ -231,16 +258,33 @@ def validate_persisted_data(data_dict: dict[str, Any]) -> None:
     if not isinstance(data_dict, dict):
         raise YadOptError.InvalidTomlFile(reason="Top-level persisted object must be a dictionary.")
 
-    # Case 2: The "_YADOPT_METADATA_" key must be a dictionary.
-    if "_YADOPT_METADATA_" not in data_dict:
-        raise YadOptError.InvalidTomlFile(reason="Missing '_YADOPT_METADATA_' key.")
-    if not isinstance(data_dict["_YADOPT_METADATA_"], dict):
-        raise YadOptError.InvalidTomlFile(reason="The '_YADOPT_METADATA_' key must be a list.")
+    # Case 2: Validate required internal sections.
+    for section in ("_YADOPT_METADATA_", "_YADOPT_DATACLASS_INFO_", "_YADOPT_DATA_TYPES_"):
+        if section not in data_dict:
+            raise YadOptError.InvalidTomlFile(reason=f"Missing '{section}' key.")
+        if not isinstance(data_dict[section], dict):
+            raise YadOptError.InvalidTomlFile(reason=f"The '{section}' key must be a dictionary.")
 
     # Case 3: Each group in the top-level dictionary must be a dictionary.
-    for group_name in filter(lambda name: name != "_YADOPT_METADATA_", data_dict.keys()):
+    for group_name in filter(lambda name: not name.startswith("_YADOPT_"), data_dict.keys()):
         if not isinstance(data_dict[group_name], dict):
-            raise YadOptError.InvalidTomlFile(reason="Each parsed entry must be a dictionary.")
+            raise YadOptError.InvalidTomlFile(reason=f"The parsed entry {group_name} must be a dictionary.")
+
+    # Case 4: Validate the dataclass information.
+    class_info = data_dict["_YADOPT_DATACLASS_INFO_"]
+    if not isinstance(class_info.get("class_name"), str):
+        raise YadOptError.InvalidTomlFile(reason="Missing or invalid dataclass class name.")
+
+
+def get_data_type(value: Any) -> str | list:
+    """
+    Get the string expression of the data type.
+    """
+    # If the given value is a list, returns the data type of the element.
+    if isinstance(value, list):
+        return [get_data_type(v) for v in value]
+
+    return "Path" if isinstance(value, Path) else type(value).__name__
 
 
 def get_metadata(contains_extra: bool = True) -> dict[str, str]:
@@ -292,8 +336,8 @@ def get_metadata(contains_extra: bool = True) -> dict[str, str]:
         except (subprocess.SubprocessError, FileNotFoundError):
             return b"???"
 
-    # Generate the metadata dictionary with timestamp.
-    result = {"timestamp": get_datetime_str()}
+    # Generate the metadata dictionary with YadOpt version and timestamp.
+    result = {"yadopt_version": __version__, "timestamp": get_datetime_str()}
 
     # Add extra metadata information if requested.
     if contains_extra:
@@ -306,6 +350,7 @@ def get_metadata(contains_extra: bool = True) -> dict[str, str]:
 
     return result
 
+
 def from_20260105_format(data_dict: dict) -> YadOptArgs | None:
     """
     Restore a parsed command line arguments from a legacy TOML file (2026.01.05 format).
@@ -314,7 +359,7 @@ def from_20260105_format(data_dict: dict) -> YadOptArgs | None:
         data_dict (dict): [IN] Loaded JSON/TOML data as a dictionary.
 
     Returns:
-        (YadOptArgs): Restored parsed command line arguments.
+        (YadOptArgs | None): Restored arguments if the format matches, otherwise None.
     """
     # Check if the data_dict has the expected keys for the legacy format.
     if set(data_dict.keys()) != {"YadOptArgs", "Metadata"}:
@@ -332,6 +377,83 @@ def from_20260105_format(data_dict: dict) -> YadOptArgs | None:
 
     # Parse the argument vector using the docstr.
     return parse(docstr, argv[1:])
+
+
+def from_20260926_format(data_dict: dict) -> YadOptArgs | None:
+    """
+    Restore a parsed command line arguments from a legacy TOML file (2026.09.26 format).
+
+    Args:
+        data_dict (dict): [IN] Loaded JSON/TOML data as a dictionary.
+
+    Returns:
+        (YadOptArgs | None): Restored arguments if the format matches, otherwise None.
+    """
+    def decode_legacy_value(value: Any) -> Any:
+        """
+        Restore values using the 2026.09.26 decoding rules.
+        """
+        # Case 1: List of values.
+        if isinstance(value, list):
+            return [decode_legacy_value(v) for v in value]
+
+        # Case 2: None type.
+        if isinstance(value, str) and (value == '"None"'):
+            return None
+
+        # Case 3: Path type.
+        if isinstance(value, str) and value.startswith("Path(") and value.endswith(")"):
+            return Path(value[5:-1])
+
+        return value
+
+    # Check whether this is the previous format.
+    if "_YADOPT_DATA_TYPES_" in data_dict:
+        return None
+    if ("_YADOPT_METADATA_" not in data_dict) or ("_YADOPT_DATACLASS_INFO_" not in data_dict):
+        return None
+
+    # Get the dataclass information.
+    class_info: dict[str, str] = data_dict["_YADOPT_DATACLASS_INFO_"]
+    if not isinstance(class_info, dict):
+        return None
+
+    # Get the class name.
+    class_name: str | None = class_info.get("class_name")
+    if not isinstance(class_name, str):
+        return None
+
+    # Initialize the arguments dictionary and groups dictionary.
+    args_dict: dict[str, Any]       = {}
+    groups   : dict[str, list[str]] = {}
+
+    # Extract argument values and group information.
+    for group_name, values in data_dict.items():
+
+        # Skip metadata and dataclass information groups.
+        if group_name.startswith("_") and group_name.endswith("_"):
+            continue
+
+        # Validate the structure of the values.
+        if not isinstance(values, dict):
+            return None
+
+        # Store the group information and decode the values.
+        groups[group_name] = list(values.keys())
+
+        # Decode the values using the legacy decoding rules.
+        for name, value in values.items():
+            args_dict[name] = decode_legacy_value(value)
+
+    # Restore the dataclass name.
+    base_cls = YadOptArgs if (class_name == YadOptArgs.__name__) else dataclasses.make_dataclass(
+        cls_name = class_name,
+        fields   = [],
+        eq       = False,
+        bases    = (YadOptArgs,),
+    )
+
+    return make_yadoptargs_data(args_dict, groups, base_cls)
 
 
 # vim: expandtab tabstop=4 shiftwidth=4 fdm=marker

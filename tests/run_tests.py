@@ -83,6 +83,9 @@ def main(verbose: bool) -> None:
     with open(path_testacses, "rb") as ifp:
         data: dict[str, Any] = tomllib.load(ifp)
 
+    # Initialize the list of messages.
+    messages: list[str] = []
+
     for testcase_name, testcase_data in data.items():
 
         # Check the entries of the testcase.
@@ -117,16 +120,20 @@ def main(verbose: bool) -> None:
             # Run assertions.
             try:
                 exec(check_code)
+                print(f"{COLOR_GREEN}Passed{COLOR_NONE}")
+                print()
             except Exception:
-                traceback.print_exc()
                 print(f"{COLOR_RED}Not passed: {testcase_name}.{argv_name}{COLOR_NONE}")
-                return
+                messages.append(f"{COLOR_RED}Not passed: {testcase_name}.{argv_name}{COLOR_NONE}\n{traceback.format_exc()}")
 
-            print(f"{COLOR_GREEN}Passed{COLOR_NONE}")
-            print()
-
-    print("----- Test results summary -----")
-    print(f"{COLOR_GREEN}Passed all tests!!{COLOR_NONE} ({platform.python_version()})")
+    if messages:
+        print("\n".join(messages))
+        print(f"{COLOR_RED}Not passed: {len(messages)} tests{COLOR_NONE}")
+        sys.exit(1)
+    else:
+        print("----- Test results summary -----")
+        print(f"{COLOR_GREEN}Passed all tests!!{COLOR_NONE} ({platform.python_version()})")
+        sys.exit(0)
 
 
 if __name__ == "__main__":
