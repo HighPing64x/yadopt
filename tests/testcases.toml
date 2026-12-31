@@ -293,7 +293,7 @@ sample.py 1 abc
 # }}}
 
 ####################################################################################################
-# Testcase 2: arguments, short options, and long options
+# Testcase 2: Arguments, short options, and long options
 ####################################################################################################
 
 [testcase02_01]
@@ -1183,11 +1183,11 @@ sample.py
 ####################################################################################################
 
 [testcase08_01]
-# Check save and load functions. {{{
+# Check save and load functions (string list). {{{
 
 docstr = """
 Arguments:
-    arg...   Multiple arguments.
+    arg...              Multiple arguments.
 
 Options:
     -b, --bool BOOL     An option of type boolean.
@@ -1218,12 +1218,87 @@ train.py a b c -b True --int 6 -f 3.1416 --str hello -p ./dir
 >>> for suffix in ["json", "json.gz", "toml", "toml.gz"]:
 >>>     yadopt.save(f"/tmp/yadopt_test_args.{suffix}", args)
 >>>     args_restore = yadopt.load(f"/tmp/yadopt_test_args.{suffix}")
+>>>     print("args1 =", args)
+>>>     print("args2 =", args_restore)
 >>>     assert args == args_restore
 >>>     assert isinstance(args_restore.arg, list)
 >>>     assert len(args_restore.arg) == 3
 >>>     assert args_restore.arg[0] == "a"
 >>>     assert args_restore.arg[1] == "b"
 >>>     assert args_restore.arg[2] == "c"
+>>>     assert args_restore.bool == True
+>>>     assert args_restore.int == 6
+>>>     assert abs(args_restore.float - 3.1416) < 1.0E-5
+>>>     assert args_restore.str == "hello"
+>>>     assert args_restore.path == yadopt.Path("./dir")
+>>>     assert args_restore.none is None
+"""
+
+argv_03 = """
+train.py a b c -b True --int 6 -f 3.1416 --str hello -p ./dir
+>>> for suffix in ["jpg", "png", "webp"]:
+>>> 
+>>>     # Save function.
+>>>     try:
+>>>         output = yadopt.save(f"/tmp/yadopt_test_args.{suffix}", args)
+>>>     except Exception as e:
+>>>         output = e
+>>>     assert output.__class__.__name__ == "YadOptErrorInvalidFileFormat"
+>>>     print(output)
+>>> 
+>>>     # Load function.
+>>>     try:
+>>>         output = yadopt.load(f"/tmp/yadopt_test_args.{suffix}")
+>>>     except Exception as e:
+>>>         output = e
+>>>     assert output.__class__.__name__ == "YadOptErrorInvalidFileFormat"
+>>>     print(output)
+"""
+
+# }}}
+
+[testcase08_02]
+# Check save and load functions (path list). {{{
+
+docstr = """
+Arguments:
+    arg_path...         Multiple arguments.
+
+Options:
+    -b, --bool BOOL     An option of type boolean.
+    -i, --int INT       An option of type integer.
+    -f, --float FLOAT   An option of type float.
+    -s, --str STR       An option of type string.
+    -p, --path PATH     An option of type path.
+    -n, --none STR      An option of type None.
+"""
+
+argv_01 = """
+train.py a b c -b True --int 6 -f 3.1416 --str hello -p ./dir
+>>> assert isinstance(args.arg_path, list)
+>>> assert len(args.arg_path) == 3
+>>> assert args.arg_path[0] == Path("a")
+>>> assert args.arg_path[1] == Path("b")
+>>> assert args.arg_path[2] == Path("c")
+>>> assert args.bool == True
+>>> assert args.int == 6
+>>> assert abs(args.float - 3.1416) < 1.0E-5
+>>> assert args.str == "hello"
+>>> assert args.path == yadopt.Path("./dir")
+>>> assert args.none is None
+"""
+
+argv_02 = """
+train.py a b c -b True --int 6 -f 3.1416 --str hello -p ./dir
+>>> for suffix in ["json", "json.gz", "toml", "toml.gz"]:
+>>>     yadopt.save(f"/tmp/yadopt_test_args.{suffix}", args)
+>>>     args_restore = yadopt.load(f"/tmp/yadopt_test_args.{suffix}")
+>>>     assert args == args_restore
+>>>     assert isinstance(args_restore.arg_path, list)
+>>>     assert len(args_restore.arg_path) == 3
+>>>     assert args_restore.arg_path[0] == Path("a")
+>>>     assert args_restore.arg_path[1] == Path("b")
+>>>     assert args_restore.arg_path[2] == Path("c")
 >>>     assert args_restore.bool == True
 >>>     assert args_restore.int == 6
 >>>     assert abs(args_restore.float - 3.1416) < 1.0E-5

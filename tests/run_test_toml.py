@@ -48,7 +48,7 @@ def test_broken_toml():
             print("PASSED: Caught InvalidTomlFile error")
 
  
-def test_legacy_toml():
+def test_legacy_toml_20260105():
     """
     Test for legacy TOML format.
     """
@@ -69,6 +69,26 @@ def test_legacy_toml():
     assert args.lr == 1.0E-4
 
 
+def test_legacy_toml_20260926():
+    """
+    Test for legacy TOML format.
+    """
+    root: Path = Path(__file__).parent
+
+    # Load config from TOML file.
+    args = yadopt.load(root / "files" / "args_20260926.toml")
+
+    # Assertions.
+    assert args.ckpt == Path("ckpt")
+    assert args.epochs == 100
+    assert args.model == "mlp"
+    assert args.optimizer == "adamw"
+    assert abs(args.lr - 1.0E-3) < 1.0E-10
+    assert abs(args.weight_decay - 5.0E-4) < 1.0E-10
+    assert args.batch_size == 64
+    assert args.restore is None
+
+
 if __name__ == "__main__":
 
     # Test for broken JSON/TOML format.
@@ -76,7 +96,8 @@ if __name__ == "__main__":
     test_broken_toml()
 
     # Test for legacy TOML format.
-    test_legacy_toml()
+    test_legacy_toml_20260105()
+    test_legacy_toml_20260926()
 
 
 # vim: expandtab tabstop=4 shiftwidth=4 fdm=marker
